@@ -1,11 +1,11 @@
 importScripts('liste.js', 'ortak.js');
 /* Ekranın dosyaları telefonda saklanır; siteye ulaşılamayınca son sürüm açılır. */
-const KUTU = 'pusula-1', DOSYA = ['./', 'stil.css', 'liste.js', 'ortak.js', 'uygulama.js', 'manifest.webmanifest', 'ikon-180.png'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KUTU).then(c => c.addAll(DOSYA))); });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+const KUTU = 'pusula-2', DOSYA = ['./', 'stil.css?v=2', 'liste.js', 'ortak.js', 'uygulama.js?v=2', 'manifest.webmanifest', 'ikon-180.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KUTU).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== KUTU).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin ) return;
-  e.respondWith((async () => { const c = await caches.open(KUTU); try { const r = await fetch(e.request, { signal: AbortSignal.timeout(4000) }); if (r.ok && !r.redirected) { c.put(e.request, r.clone()); return r; } } catch { /* saklanan sürüm */ } return (await c.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? c.match('./') : Response.error()); })());
+  e.respondWith((async () => { const c = await caches.open(KUTU); try { const r = await fetch(e.request, { cache: 'no-cache', signal: AbortSignal.timeout(4000) }); if (r.ok && !r.redirected) { c.put(e.request, r.clone()); return r; } } catch { /* saklanan sürüm */ } return (await c.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? c.match('./') : Response.error()); })());
 });
 /* Bildirim metni telefonda yazılır; cüzdan hiçbir yere gönderilmez. */
 self.addEventListener('push', e => e.waitUntil((async () => {
