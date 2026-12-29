@@ -19,5 +19,5 @@ async function paketAc(ab) {
 }
 function cozumle(z) {
   if (!z) return null; const l = [...LISTE.bist.map(([s, n]) => ({ id: s + '.IS', s, n, g: 'bist', c: 'TRY' })), ...LISTE.abd.map(([s, n]) => ({ id: s, s, n, g: 'dunya', c: 'USD' })), ...LISTE.coin.map(([s, n]) => ({ id: 'K:' + s, s, n, g: 'kripto', c: 'USD' }))];
-  l.forEach((a, i) => { const f = z.f && z.f[i]; if (f) a.p = +Math.exp((f - 1) / 65534 * 36 - 20).toPrecision(4); a.e = z.e[a.id] ?? null; }); return { ...z, varlik: l };
+  l.forEach((a, i) => { const f = z.f && z.f[i]; if (f) a.p = +Math.exp((f - 1) / 65534 * 36 - 20).toPrecision(4); a.e = z.e[a.id] ?? null; }); for (const i of z.yok || []) { const a = l[LISTE.bist.length + LISTE.abd.length + i]; if (a && z.e[a.id] == null) a.e = undefined; } return { ...z, varlik: l };
 }
