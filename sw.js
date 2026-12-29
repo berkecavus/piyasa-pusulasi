@@ -1,6 +1,6 @@
 importScripts('liste.js', 'ortak.js');
 /* Ekranın dosyaları telefonda saklanır; siteye ulaşılamayınca son sürüm açılır. */
-const KUTU = 'pusula-6', DOSYA = ['./', 'stil.css?v=6', 'liste.js', 'ortak.js', 'uygulama.js?v=6', 'manifest.webmanifest', 'ikon-180.png'];
+const KUTU = 'pusula-7', DOSYA = ['./', 'stil.css?v=7', 'liste.js', 'ortak.js', 'uygulama.js?v=7', 'manifest.webmanifest', 'ikon-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KUTU).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== KUTU).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -9,14 +9,16 @@ self.addEventListener('fetch', e => {
 });
 /* Bildirim metni telefonda yazılır; cüzdan hiçbir yere gönderilmez. */
 self.addEventListener('push', e => e.waitUntil((async () => {
-  let t = 'Saatlik analiz hazır', b = 'Görmek için dokun.';
+  let t = 'Günlük liste hazır', b = 'Görmek için dokun.';
   try {
-    const p = await paketAc(await e.data.arrayBuffer()); t = p.t; b = p.b; await Depo.yaz('son', p); for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('yenile');
+    const p = await paketAc(await e.data.arrayBuffer()); t = p.t; b = p.b;
+    if (p.alarm) { for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('islem'); return self.registration.showNotification(t, { body: b, icon: 'ikon-180.png', tag: 'islem' + Date.now(), data: 'islem' }); }
+    await Depo.yaz('son', p); for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('yenile');
     const c = (await Depo.oku('cuzdan')) || []; if (c.length) {
-      const v = cozumle(p), m = new Map(v.varlik.map(a => [a.id, a])), k = c.map(h => [h.s, karar(m.get(h.id), v).k]), sat = k.filter(x => x[1] === 'SAT').map(x => x[0]), tut = k.filter(x => x[1] === 'TUT').length, kp = k.filter(x => x[1] === 'kapali').length;
+      const v = cozumle(p), m = new Map(v.varlik.map(a => [a.id, a])), k = c.map(h => [h.s, karar(m.get(h.id), v).k]), sat = k.filter(x => x[1] === 'SAT').map(x => x[0]), tut = k.filter(x => x[1] === 'TUT').length, kp = 0;
       b = [sat.length ? 'SAT: ' + sat.join(', ') : '', tut ? 'Tut: ' + tut + ' varlık' : '', kp ? 'Borsası kapalı: ' + kp : ''].filter(Boolean).join('. ') + '.\n' + b;
     }
   } catch { /* genel metin gösterilir */ }
-  await self.registration.showNotification(t, { body: b, icon: 'ikon-180.png', tag: 'saatlik', renotify: true });
+  await self.registration.showNotification(t, { body: b, icon: 'ikon-180.png', tag: 'gunluk', renotify: true });
 })()));
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => { const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); if (l.length) { l[0].postMessage('yenile'); return l[0].focus(); } return self.clients.openWindow('./'); })()); });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => { const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); const i = e.notification.data === 'islem'; if (l.length) { l[0].postMessage(i ? 'islemac' : 'yenile'); return l[0].focus(); } return self.clients.openWindow(i ? './#islem' : './'); })()); });
