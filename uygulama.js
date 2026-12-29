@@ -42,7 +42,7 @@ async function getir(ne, id) {
 /* Ekranın istediği veriyi en çok 10 dakikada bir yoklar. */
 const iste = (ne, id) => { const t = S.uz['son' + ne + (id || '')]; if (S.tok && !(ne === 'D' && S.Lm && !S.Lm.has(id)) && !(Date.now() - t < (ne === 'I' || ne === 'F' ? 27e4 : 6e5))) getir(ne, id); };
 
-const ik = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`, OK = 'M9 6l6 6-6 6', YUK = 'M7 17L17 7M9 7h8v8', DUS = 'M7 7l10 10M17 9v8H9', ARA = 'M16 16l4.500 4.500M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0', ARTI = 'M12 5v14M5 12h14', GAZ = 'M5 5h14v14H5zM8.500 9.500h7M8.500 13h7', YILDIZ = 'M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.800z';
+const ik = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`, OK = 'M9 6l6 6-6 6', YUK = 'M7 17L17 7M9 7h8v8', DUS = 'M7 7l10 10M17 9v8H9', ARA = 'M16 16l4.500 4.500M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0', ARTI = 'M12 5v14M5 12h14', GAZ = 'M5 5h14v14H5zM8.500 9.500h7M8.500 13h7', YILDIZ4 = 'M12 3l2 6.500L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z', YILDIZ = 'M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.800z';
 const RENK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'], GRI = '#8b94a7', av = (s, r) => `<span class="av" aria-hidden="true" style="--c:${r || GRI}">${esc(s.slice(0, 3))}</span>`;
 const once = z => { const d = (Date.now() - z) / 6e4; return d < 60 ? Math.max(1, Math.round(d)) + ' dk önce' : d < 1440 ? Math.round(d / 60) + ' saat önce' : Math.round(d / 1440) + ' gün önce'; };
 const gunT = t => new Date(t * 864e5).toLocaleDateString('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -262,6 +262,16 @@ function otoTutar() {
   od.value = t > 0 ? nf(2, t) : ''; $('#oto').textContent = t > 0 ? `Şimdiki fiyattan hesaplandı: 1 ${a.s} = ${tl(a.p * k)}. Farklı fiyattan ${S.form === 'sat' ? 'sattıysan' : 'aldıysan'} üstüne yaz.` : a && !(a.p > 0 && k > 0) ? 'Bu varlığın fiyatı telefonda yok, tutarı kendin yaz.' : 'Adedi yazınca şimdiki fiyattan kendisi hesaplanır. Üstüne yazabilirsin.';
 }
 async function anlik(a) { if (!a.id.startsWith('K:')) return; try { const r = await (await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=' + encodeURIComponent(a.id.slice(2) + 'USDT'))).json(); if (+r.price > 0) { a.p = +r.price; if (S.sec === a) otoTutar(); } } catch { /* son fiyat kalır */ } }
+/* ---------- Sohbet ekranı ---------- */
+const soh = Sohbet({ S, esc, fd, nf, fiyat, tl, arti, yuz, ton, karar, getir, uzak, dosya, hesapla, kivilcim, tam }), SK = $('#sohbet'), ORNEK = () => [...(S.c[0] ? [`${S.c[0].s} satmalı mıyım?`] : []), 'BTC 3 günlük analiz, almalı mıyım?', 'Bugün en çok ne düşer?', 'ETH mi SOL mu?', 'Sanal hesap ne aldı?', 'Cüzdanım nasıl?'];
+let ML = (await Depo.oku('sohbet').catch(() => null)) || [];
+const balon = m => `<div class="bl ${m.b ? 'bot' : 'ben'}">${m.b ? m.h : esc(m.t)}</div>`;
+function sohCiz(yaziyor) { $('#sm').innerHTML = (ML.length ? '' : `<div class="kars"><i>${ik(YILDIZ4)}</i><h2>Ne merak ediyorsun?</h2><p class="m">Bir coin veya hisse yaz, istersen süre de ekle. Analizini çıkarıp işaretlerin ne dediğini söylerim.</p></div>`) + ML.map(balon).join('') + (yaziyor ? '<div class="bl bot yz" aria-label="Yazıyor"><i></i><i></i><i></i></div>' : ''); $('#so').innerHTML = ORNEK().map(o => `<button data-sor="${esc(o)}">${esc(o)}</button>`).join(''); const l = $('#sm'), sonB = l.querySelector('.bl:last-child'); l.scrollTop = !yaziyor && sonB?.classList.contains('bot') ? (sonB.previousElementSibling || sonB).offsetTop - 12 : l.scrollHeight; }
+const sohBoy = () => { const v = visualViewport; if (v && !SK.hidden) { SK.style.height = v.height + 'px'; SK.style.transform = `translateY(${v.offsetTop}px)`; } };
+function sohAc(ac) { SK.hidden = !ac; document.body.classList.toggle('kilit', ac); if (ac) { sohBoy(); sohCiz(); } }
+let mesgul = false;
+async function sor(t) { t = t.trim().slice(0, 300); if (!t || mesgul) return; mesgul = true; $('#si').value = ''; ML.push({ t }); sohCiz(true); let h; try { [h] = await Promise.all([soh.cevap(t), new Promise(f => setTimeout(f, 350))]); } catch (e) { console.error(e); h = '<p>Bu soruda bir hata oldu. Başka türlü yazıp yeniden dener misin?</p>'; } ML.push({ b: 1, h }); ML = ML.slice(-40); mesgul = false; sohCiz(); Depo.yaz('sohbet', ML).catch(() => {}); }
+visualViewport?.addEventListener('resize', sohBoy); visualViewport?.addEventListener('scroll', sohBoy); $('#sf').onsubmit = e => { e.preventDefault(); sor($('#si').value); };
 const gir = () => { scrollTo(0, 0); ana.classList.remove('gir'); void ana.offsetWidth; ana.classList.add('gir'); };
 const kaydet = async c => { await Depo.yaz('cuzdan', c); S.c = c; };
 async function aboneOl() {
@@ -273,6 +283,7 @@ async function aboneOl() {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, he = t => { $('#he').textContent = t; };
+  if (d.soh) return sohAc(d.soh === '1'); if (d.sor) return sor(d.sor); if (d.temiz) { ML = []; soh.bag.id = null; Depo.yaz('sohbet', ML); return sohCiz(); } if (d.v) sohAc(false);
   if (d.s) { S.sek = d.s; S.form = S.varlik = null; S.adet = 40; S.kAnim = S.iAnim = false; ciz(); gir(); if (S.sek === 'islem' || S.sek === 'ana') canli(); }
   else if (d.git) { S.adet = 40; S.kAnim = false; if (d.git === 'ekle') { S.sek = 'cuzdan'; S.form = 'ekle'; } else if (d.git === 'ara') { S.sek = 'piyasa'; S.pb = '-1'; } else if (d.git === 'haber') { S.sek = 'piyasa'; S.pb = 'haber'; } else { S.sek = 'sinyal'; S.sn = d.git === 'sonuc' ? 'sonuc' : 'bugun'; } ciz(); gir(); if (d.git === 'ara') $('#ara2')?.focus(); }
   else if (d.pb || d.sn || d.il) { Object.assign(S, d.pb ? { pb: d.pb, grup: +d.pb >= 0 ? +d.pb : -1 } : d.sn ? { sn: d.sn } : { il: d.il }); S.adet = 40; S.kAnim = false; ciz(); }
