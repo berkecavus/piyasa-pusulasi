@@ -1,6 +1,6 @@
 importScripts('liste.js', 'ortak.js');
 /* Ekranın dosyaları telefonda saklanır; siteye ulaşılamayınca son sürüm açılır. */
-const KUTU = 'pusula-12', DOSYA = ['./', 'stil.css?v=12', 'liste.js', 'ortak.js', 'teknik.js?v=12', 'grafik.js?v=12', 'sohbet.js?v=12', 'uygulama.js?v=12', 'manifest.webmanifest', 'ikon-180.png'];
+const KUTU = 'pusula-13', DOSYA = ['./', 'stil.css?v=13', 'liste.js', 'ortak.js', 'teknik.js?v=13', 'grafik.js?v=13', 'sohbet.js?v=13', 'uygulama.js?v=13', 'manifest.webmanifest', 'ikon-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KUTU).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== KUTU).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
