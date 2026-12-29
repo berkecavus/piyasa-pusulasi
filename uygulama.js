@@ -8,7 +8,7 @@ const GIZLI = 'https://github.com/berkecavus/pusula-hesap/settings/secrets/actio
 const G = { kripto: 'Coinler', bist: 'Borsa İstanbul' }, GA = { kripto: 'Coin', bist: 'Borsa İstanbul', dunya: 'Dünya borsaları' }, uygulama = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const fd = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
 const sira = (a, q) => { const s = fd(a.s), n = fd(a.n); return s === q || n === q ? 3 : s.startsWith(q) || n.startsWith(q) ? 2 : 1; };
-const S = { anim: true, L: null, H: null, D: {}, tok: await Depo.oku('okuma').catch(() => null), gercek: (await Depo.oku('gercek').catch(() => null)) || 0, uz: {}, varlik: null, ara: '', grup: -1, sira: 'bilinen', adet: 40, konu: 'kripto', vade: null, ar: 90, sek: 'mevcut', v: null, m: new Map(), c: (await Depo.oku('cuzdan').catch(() => null)) || [], form: null, hata: '', abone: null };
+const S = { K: null, KG: null, kv: 'saat', kg: 'hepsi', kf: 'hepsi', anim: true, L: null, H: null, D: {}, tok: await Depo.oku('okuma').catch(() => null), gercek: (await Depo.oku('gercek').catch(() => null)) || 0, uz: {}, varlik: null, ara: '', grup: -1, sira: 'bilinen', adet: 40, konu: 'kripto', vade: null, ar: 90, sek: 'mevcut', v: null, m: new Map(), c: (await Depo.oku('cuzdan').catch(() => null)) || [], form: null, hata: '', abone: null };
 
 const sayi = s => { s = String(s).replace(/[\s₺$]/g, ''); if (!s) return NaN; if (s.includes(',')) return +s.replace(/\./g, '').replace(',', '.'); return /^[1-9]\d{0,2}(\.\d{3})+$/.test(s) ? +s.replace(/\./g, '') : +s; };
 /* Analiz yalnızca bildirimle gelir ve telefonda saklanır; ekran hiçbir sunucudan analiz istemez. */
@@ -17,9 +17,9 @@ async function yukle() {
 }
 /* Coin fiyatları doğrudan Binance'ten yenilenir. Yalnızca coin kodları istenir, adet gönderilmez. */
 async function canli() {
-  if (document.hidden) return; const l = [...new Set([...S.c.map(h => h.id), ...(S.varlik ? [S.varlik] : []), ...['ust', 'alt'].flatMap(y => S.v?.liste.kripto?.[y] || [])])].filter(id => id.startsWith('K:') && S.m.has(id)); if (!l.length) return;
+  if (document.hidden) return; const l = [...new Set([...S.c.map(h => h.id), ...(S.varlik ? [S.varlik] : []), ...(S.sek === 'sonuc' ? (S.K?.bek || []).flatMap(b => [...b.ust, ...b.alt].map(x => x[0])) : []), ...['ust', 'alt'].flatMap(y => S.v?.liste.kripto?.[y] || [])])].filter(id => id.startsWith('K:') && S.m.has(id)); if (!l.length) return;
   try { const r = await (await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(l.map(i => i.slice(2) + 'USDT'))))).json(); for (const x of r) { const a = S.m.get('K:' + x.symbol.slice(0, -4)); if (a) a.p = +x.price; }
-    if (S.varlik) { const e = $('#vf'); if (e && S.D[S.varlik]) e.innerHTML = vFiyat(S.D[S.varlik]); } else if (!S.form && S.v && (S.sek === 'mevcut' || S.sek === 'tahmin')) ciz(); } catch { /* son fiyat kalır */ }
+    if (S.varlik) { const e = $('#vf'); if (e && S.D[S.varlik]) e.innerHTML = vFiyat(S.D[S.varlik]); } else if (!S.form && S.v && (S.sek === 'mevcut' || S.sek === 'tahmin' || S.sek === 'sonuc')) ciz(); } catch { /* son fiyat kalır */ }
 }
 /* ---------- Kapalı depodan okuma ----------
    Analiz ve haberler yalnızca Berke'nin salt okuma anahtarıyla gelir; anahtar bu telefonda durur, GitHub'dan başka yere gitmez. */
@@ -28,14 +28,14 @@ async function uzak(dal, yol, dk) {
   try {
     const r = await fetch(`https://api.github.com/repos/berkecavus/pusula-hesap/contents/${yol}?ref=${dal}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + S.tok, Accept: 'application/vnd.github.raw+json' }, signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { kod: r.status }); const v = await r.json(); await Depo.yaz(k, { z: Date.now(), v }); S.uz.hata = ''; return v;
-  } catch (e) { S.uz.hata = e.kod === 401 ? 'Okuma anahtarının süresi dolmuş veya anahtar yanlış. Yenisini ekle.' : e.kod === 404 || e.kod === 403 ? 'Anahtar bu veriyi göremiyor. Oluştururken pusula-hesap deposunu ve Contents iznini seçtiğinden emin ol.' : 'GitHub\'a ulaşılamadı. Şirket Wi-Fi\'ındaysan mobil veriye geç.'; if (eski) return eski.v; throw e; }
+  } catch (e) { S.uz['kod' + yol] = e.kod; S.uz.hata = e.kod === 401 ? 'Okuma anahtarının süresi dolmuş veya anahtar yanlış. Yenisini ekle.' : e.kod === 404 || e.kod === 403 ? 'Anahtar bu veriyi göremiyor. Oluştururken pusula-hesap deposunu ve Contents iznini seçtiğinden emin ol.' : 'GitHub\'a ulaşılamadı. Şirket Wi-Fi\'ındaysan mobil veriye geç.'; if (eski) return eski.v; throw e; }
 }
 const dosya = id => 'v/' + id.replace(/[^A-Za-z0-9.-]/g, '_') + '.json';
 async function getir(ne, id) {
   const an = ne + (id || ''); if (S.uz[an]) return; S.uz[an] = true; const ilk = ne === 'D' ? !S.D[id] : !S[ne];
-  try { const v = ne === 'L' ? await uzak('analiz', 'liste.json', 30) : ne === 'H' ? await uzak('haber', 'haber.json', 15) : await uzak('analiz', dosya(id), 30);
-    if (v) { if (ne === 'L') { S.L = v; S.Lm = new Map(v.liste.map(x => [x[0], x])); } else if (ne === 'H') S.H = v; else S.D[id] = v; } } catch (e) { console.warn(e.message); }
-  S.uz[an] = false; S.uz['son' + an] = Date.now(); if (!S.form && (ilk || ne === 'H') && !/INPUT|SELECT/.test(document.activeElement?.tagName)) ciz();
+  try { const v = ne === 'L' ? await uzak('analiz', 'liste.json', 30) : ne === 'H' ? await uzak('haber', 'haber.json', 15) : ne === 'K' ? await uzak('karne', 'karne.json', 5) : ne === 'KG' ? await uzak('analiz', 'karne.json', 30) : await uzak('analiz', dosya(id), 30);
+    if (v) { if (ne === 'L') { S.L = v; S.Lm = new Map(v.liste.map(x => [x[0], x])); } else if (ne !== 'D') S[ne] = v; else S.D[id] = v; } } catch (e) { console.warn(e.message); }
+  S.uz[an] = false; S.uz['son' + an] = Date.now(); if (!S.form && (ilk || ne[0] === 'H' || ne === 'K') && !/INPUT|SELECT/.test(document.activeElement?.tagName)) ciz();
 }
 /* Ekranın istediği veriyi en çok 10 dakikada bir yoklar. */
 const iste = (ne, id) => { const t = S.uz['son' + ne + (id || '')]; if (S.tok && !(ne === 'D' && S.Lm && !S.Lm.has(id)) && !(Date.now() - t < 6e5)) getir(ne, id); };
@@ -52,8 +52,8 @@ function yol(c, w, h, p = 2) { const lo = Math.min(...c), hi = Math.max(...c), n
 const kivilcim = (c, w, h, cl = '') => `<svg class="kv ${cl}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:${h}px" aria-hidden="true"><path class="al" d="${yol(c, w, h)}L${w} ${h}L0 ${h}Z"/><path d="${yol(c, w, h)}" vector-effect="non-scaling-stroke"/></svg>`;
 /* Cüzdan dağılımı halkası. Parçalar arasında boşluk kalır; 7'den sonrası gri "diğer" olur. */
 function halka(l, T) {
-  const R = 92, C = 2 * Math.PI * R, bos = l.length > 1 ? 5 : 0; let a = 0;
-  return l.map(([d, r]) => { const u = d / T * C, g = Math.max(1.5, u - bos), o = `<circle r="${R}" cx="110" cy="110" stroke="${r}" stroke-dasharray="${g.toFixed(1)} ${(C - g).toFixed(1)}" stroke-dashoffset="${(-a - bos / 2).toFixed(1)}"/>`; a += u; return o; }).join('');
+  const R = 92, C = 2 * Math.PI * R, bos = l.length > 1 ? 17 : 0; let a = 0;
+  return l.map(([d, r]) => { const u = d / T * C, g = Math.max(0.1, u - bos), o = `<circle r="${R}" cx="110" cy="110" stroke="${r}" stroke-dasharray="${g.toFixed(1)} ${(C - g).toFixed(1)}" stroke-dashoffset="${(-a - bos / 2).toFixed(1)}"/>`; a += u; return o; }).join('');
 }
 /* Bugünkü adetlerle son 30 günün değeri. Bütün varlıkların geçmişi inmeden çizilmez. */
 function gecmis(r) {
@@ -74,7 +74,7 @@ function vMevcut() {
   <div class="orta"><span>Toplam değer</span><b id="top" data-t="${T}">${tl(T)}</b>${M > 0 ? `<em class="${kz < 0 ? 'e' : ''}">${ik(kz < 0 ? DUS : YUK)}${yuz(T / M - 1, 1)}</em>` : ''}</div>
   <dl><div><dt>Yatırdığın</dt><dd>${tl(M)}</dd></div><div><dt>${kz < 0 ? 'Zarar' : 'Kâr'}</dt><dd class="${ton(kz)}">${arti(kz)}</dd></div>${bn && bn === ok.length ? `<div><dt>Son gün</dt><dd class="${ton(bg)}">${arti(bg)}</dd></div>` : S.gercek ? `<div><dt>Satış kârı</dt><dd class="${ton(S.gercek)}">${arti(S.gercek)}</dd></div>` : ''}</dl>
   ${gc ? `<figure>${kivilcim(gc, 320, 54)}<figcaption>Son 30 gün, bugünkü adetlerinle <span class="${ton(gc[30] / gc[0] - 1)}">${yuz(gc[30] / gc[0] - 1, 1)}</span></figcaption></figure>` : ''}</section>
-  <section class="c"><div class="ust"><div><h2>2 saatlik karar</h2><p class="m">${sat ? `${sat} varlık için sat işareti var` : 'Şu an sat işareti yok'}</p></div><button class="ufak" data-ac="duzen">Düzenle</button></div><div>${r.map(x => `<button class="v num" data-v="${esc(x.h.id)}">${av(x.h.s, x.r)}<span><b>${esc(x.h.s)}</b><span class="m">${x.d > 0 ? `Cüzdanın %${nf(0, x.d / T * 100)} kadarı` : esc(x.a?.n || '')}</span></span><span class="sag"><b>${x.d > 0 ? tl(x.d) : '–'}</b>${x.d > 0 && x.h.m > 0 ? `<span class="${ton(x.kz)}">${yuz(x.d / x.h.m - 1, 1)}</span>` : ''}</span><span class="kr"><span class="k ${x.k.k}">${{ kapali: 'Kapalı', yok: 'Veri yok' }[x.k.k] || x.k.k}</span><span>${esc(x.k.neden)}${x.a?.e != null && x.k.k !== 'kapali' ? ` <span style="white-space:nowrap">(${yuz(x.a.e, 2)})</span>` : ''}</span></span></button>`).join('')}</div>${S.gercek && bn === ok.length ? `<p class="m">Satışlarından bugüne kadar <b class="${ton(S.gercek)}">${arti(S.gercek)}</b> kaldı.</p>` : ''}</section>
+  <section class="c"><div class="ust"><div><h2>2 saatlik karar</h2><p class="m">${sat ? `${sat} varlık için sat işareti var` : 'Şu an sat işareti yok'}</p></div><button class="ufak" data-ac="duzen">Düzenle</button></div><div>${r.map(x => `<button class="v num" data-v="${esc(x.h.id)}">${av(x.h.s, x.r)}<span><b>${esc(x.h.s)}</b><span class="m">${x.d > 0 ? `Payı %${nf(0, x.d / T * 100)}` : esc(x.a?.n || '')}</span></span>${S.D[x.h.id] ? `<span class="kk">${kivilcim(S.D[x.h.id].gc.slice(-30), 60, 26)}</span>` : '<span></span>'}<span class="sag"><b>${x.d > 0 ? tl(x.d) : '–'}</b>${x.d > 0 && x.h.m > 0 ? `<span class="${ton(x.kz)}">${yuz(x.d / x.h.m - 1, 1)}</span>` : ''}</span><span class="kr"><span class="k ${x.k.k}">${{ kapali: 'Kapalı', yok: 'Veri yok' }[x.k.k] || x.k.k}</span><span>${esc(x.k.neden)}${x.a?.e != null && x.k.k !== 'kapali' ? ` <span style="white-space:nowrap">(${yuz(x.a.e, 2)})</span>` : ''}</span></span></button>`).join('')}</div>${S.gercek && bn === ok.length ? `<p class="m">Satışlarından bugüne kadar <b class="${ton(S.gercek)}">${arti(S.gercek)}</b> kaldı.</p>` : ''}</section>
   <details data-d="karar"><summary>Kararlar nasıl veriliyor?</summary><p>"Sat", beklenen düşüş %0,2 komisyondan büyükse çıkar. Geçmişte bu durumlar satanın lehine sonuçlandı, ama çok seyrektir.</p><p>"Al" için 2 saatte işe yarayan bir işaret bulamadım, bu yüzden al yazmaz.</p></details>`;
 }
 /* ---------- Analiz ---------- */
@@ -107,18 +107,49 @@ function vVarlik() {
   const id = S.varlik, a = S.m.get(id), d = S.D[id], h = S.c.find(x => x.id === id), geri = `<button class="ger" data-ac="geri">${ik('M15 6l-6 6 6 6')}Geri</button>`; iste('D', id); iste('H'); iste('L');
   if (!S.tok) return geri + vAnahtar(); if (!d) return geri + (S.Lm && !S.Lm.has(id) ? '<p class="n">Bu varlık için günlük analiz yok.</p>' : bekle());
   const i = S.vade != null && d.k[S.vade] ? S.vade : Math.max(0, d.en), k = d.k[i], hb = S.H?.v[id] || [], kr = h && S.v ? karar(a, S.v) : null, al = d.osc.filter(o => o.s > 0).length, sa = d.osc.filter(o => o.s < 0).length, c = k ? (k.bos ? '' : k.y > 0 ? 'up' : 'dn') : '';
-  return `${geri}<section class="bs num"><div><h2>${esc(d.n)}</h2><p class="m">${esc(d.s)}, ${d.m ? esc(d.m) : GA[d.g]}</p></div><p id="vf">${vFiyat(d)}</p></section>
+  return `${geri}<section class="kasa det num"><div class="bs"><div><h2>${esc(d.n)}</h2><p class="m">${esc(d.s)}, ${d.m ? esc(d.m) : GA[d.g]}</p></div><p id="vf">${vFiyat(d)}</p></div>${grafik(d, k)}${cip('ar', S.ar, [[30, '1 ay'], [90, '3 ay'], [366, '1 yıl']])}</section>
   ${d.az ? '<p class="n">İşlem hacmi düşük. İstediğin fiyattan satamayabilirsin.</p>' : ''}
   ${kr ? `<section class="c"><span class="kr" style="margin:0"><span class="k ${kr.k}">${{ kapali: 'Kapalı', yok: 'Veri yok' }[kr.k] || kr.k}</span><span>Cüzdanında var. 2 saatlik karar: ${esc(kr.neden.toLocaleLowerCase('tr'))}</span></span></section>` : ''}
   ${k ? `<section class="c num"><div class="vd">${d.k.map((x, j) => `<button data-vade="${j}" aria-pressed="${j === i}"><span>${esc(x.g)}</span><b class="${x.bos ? 'm' : x.y > 0 ? 'up' : 'dn'}">${ik(x.y > 0 ? YUK : DUS)}%${nf(0, x.p * 100)}</b></button>`).join('')}</div>
   <h2>Berke, ${esc(d.n)} için ${esc(k.g)} içinde ${k.y > 0 ? 'yükseliş' : 'düşüş'} ihtimali <span class="${c}">%${nf(0, k.p * 100)}</span></h2><p class="m">${esc(k.gec)}</p>
   ${k.art.length ? `<div><h3>${k.ters ? `Benzerlerinden ${k.y > 0 ? 'zayıf' : 'iyi'} görünme sebepleri` : 'Sebepleri'}</h3><ul>${k.art.map(x => `<li>${esc(x)}</li>`).join('')}${k.eks.map(x => `<li class="m">Karşı işaret: ${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${k.hedef ? `<dl class="sv"><div><dt>Alırsan hedef</dt><dd>${fiyat(k.hedef, d.c)}</dd></div><div><dt>Zarar durdur</dt><dd>${fiyat(k.dur, d.c)}</dd></div><div><dt>%95 altına inmez</dt><dd>${fiyat(k.taban, d.c)}</dd></div></dl>` : ''}</section>` : '<p class="n">Geçmişi kısa olduğu için tahmin yapılamıyor. En az bir yıllık veri gerekiyor.</p>'}
-  <section class="c"><div class="ust"><h2>Fiyat</h2>${cip('ar', S.ar, [[30, '1 ay'], [90, '3 ay'], [366, '1 yıl']])}</div>${grafik(d, k)}</section>
   ${d.osc.length ? `<section class="c num"><div><h2>Osilatörler</h2><p class="m">${al} al, ${sa} sat, ${d.osc.length - al - sa} nötr</p></div><div>${d.osc.map(o => { const [lo, hi, A, B] = o.a, z = v => Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100)); return `<div class="os"><span>${esc(o.ad)}</span><b class="${o.s > 0 ? 'up' : o.s < 0 ? 'dn' : 'm'}">${o.s > 0 ? 'Al' : o.s < 0 ? 'Sat' : 'Nötr'}</b><span class="tr" style="--x:${z(A)}%;--y:${z(B)}%"><i style="left:${z(o.v)}%"></i></span><span class="m">${nf(Math.abs(o.v) < 10 ? 2 : 0, o.v)}</span>${o.gec ? `<span class="m gc">Bu işaret geçmişte ${esc(o.gec)}</span>` : ''}</div>`; }).join('')}</div></section>` : ''}
   ${d.tek ? `<section class="c num"><h2>Teknik görünüm</h2><p>${esc(d.tek.y)}</p><dl class="tk"><dt>21 günlük değişim</dt><dd>${oku(d.tek.r21)}</dd><dt>1 yıllık değişim</dt><dd>${oku(d.tek.r252)}</dd><dt>50 günlük ortalama</dt><dd>${fiyat(d.tek.o50, d.c)}</dd><dt>200 günlük ortalama</dt><dd>${fiyat(d.tek.o200, d.c)}</dd><dt>1 yılın zirvesi</dt><dd>${fiyat(d.tek.zir, d.c)}</dd></dl></section>` : ''}
   <section class="c"><h2>Haberler</h2>${hb.length ? haberler(hb) : `<p class="m">Bu varlık için toplanmış haber yok.</p><a class="g lnk" href="https://news.google.com/search?q=${encodeURIComponent(d.n + (d.g === 'kripto' ? ' kripto' : ' hisse'))}&hl=tr&gl=TR&ceid=TR:tr" target="_blank" rel="noopener">Google Haberler'de ara</a>`}</section>
   ${a ? `<button class="b" data-ac="ekle">${h ? 'Cüzdana ekleme yap' : 'Cüzdana ekle'}</button>` : ''}<p class="son">Analiz ${new Date(d.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>`;
+}
+/* ---------- Sonuçlar ---------- */
+const TIK = 'M5 12.500l4.500 4.500L19 7.500', CAR = 'M7 7l10 10M17 7L7 17';
+const isaret = d => `<span class="is ${d > 0 ? 'tu' : d < 0 ? 'yt' : ''}" role="img" aria-label="${d > 0 ? 'Tuttu' : d < 0 ? 'Tutmadı' : 'Fiyat değişmedi'}">${d ? ik(d > 0 ? TIK : CAR) : '–'}</span>`;
+const sRow = (id, ad, y, p0, p1, c, alt, bek) => { const d = p1 / p0 - 1; return `<button class="s2 num" data-v="${esc(id)}">${bek ? '<span class="is"><i class="nb"></i></span>' : isaret(Math.sign(d * y))}<span><b>${esc(ad)}</b><span class="m">${y > 0 ? 'Yükselir' : 'Düşer'} dedim${alt ? `, ${alt}` : ''}</span></span><span class="sag"><span class="yolu">${fiyat(p0, c)} ${ik('M5 12h14M13 6l6 6-6 6')} <b>${p1 > 0 ? fiyat(p1, c) : '–'}</b></span>${p1 > 0 ? `<span class="${ton(d)}">${yuz(d, 2)}</span>` : ''}</span></button>`; };
+const isim = x => x.g === 'dunya' ? S.Lm?.get(x.id)?.[2] || x.s : x.s;
+function gosterge(o, taban) {
+  const R = 84, C = Math.PI * R, a = Math.PI * (1 - (taban ?? 0)), n = [100 + Math.cos(a) * 70, 100 - Math.sin(a) * 70, 100 + Math.cos(a) * 99, 100 - Math.sin(a) * 99].map(x => x.toFixed(1));
+  return `<svg class="gos" viewBox="0 0 200 112" aria-hidden="true"><defs><linearGradient id="gg"><stop offset="0" stop-color="#4b8dff"/><stop offset="1" stop-color="#5fe0c0"/></linearGradient></defs><path class="iz" d="M16 100A84 84 0 0 1 184 100"/>${o != null ? `<path d="M16 100A84 84 0 0 1 184 100" stroke="url(#gg)" stroke-dasharray="${(o * C).toFixed(1)} 999"/>` : ''}${taban != null ? `<line x1="${n[0]}" y1="${n[1]}" x2="${n[2]}" y2="${n[3]}"/>` : ''}</svg>`;
+}
+function ozetKart(t, n, taban, alt, kutu) {
+  const o = n ? t / n : null; return `<section class="kasa num${S.kAnim ? '' : ' ac'}">${gosterge(o, taban)}<div class="orta go2"><b>${o == null ? '–' : '%' + nf(0, o * 100)}</b><span>${n ? `${n} tahminin ${t} tanesi tuttu` : 'Henüz sonuç yok'}</span></div>${taban != null ? `<p class="tbn"><i></i>Olağan oran %${nf(0, taban * 100)}. ${alt}</p>` : `<p class="tbn">${alt}</p>`}${kutu.length ? `<dl>${kutu.map(([a, b, c]) => `<div><dt>${a}</dt><dd class="${c || ''}">${b}</dd></div>`).join('')}</dl>` : ''}</section>`;
+}
+const durumu = (o, tb, n) => n < 100 ? 'Tahmin sayısı az, oran daha çok oynar.' : o - tb > 0.03 ? 'Tahminler rastgeleden iyi gidiyor.' : o - tb < -0.03 ? 'Tahminler rastgeleden kötü gidiyor.' : 'Tahminler rastgeleden belirgin iyi değil.';
+function vSonuc() {
+  if (!S.tok) return vAnahtar(); iste('K'); iste('KG'); iste('L');
+  const ust = cip('kv', S.kv, [['saat', '2 saatlik'], ['gun', 'Günlük analiz']]), sz = cip('kf', S.kf, [['hepsi', 'Hepsi'], ['tuttu', 'Tutanlar'], ['yanlis', 'Tutmayanlar']]), gec = d => S.kf === 'hepsi' || (S.kf === 'tuttu' ? d > 0 : d < 0);
+  if (S.kv === 'gun') {
+    const K = S.KG; if (!K) return ust + bekle(); const T = Object.values(K.top), n = T.reduce((s, x) => s + x.n, 0), t = T.reduce((s, x) => s + x.t, 0), tb = n ? T.reduce((s, x) => s + x.b, 0) / n : null, bt = n ? T.reduce((s, x) => s + x.p, 0) / n : null, son = [...K.son].reverse().filter(x => gec(Math.sign((x.p1 / x.p - 1) * x.y))), bek = [...K.bek].sort((a, b) => a.t - b.t || b.i - a.i);
+    return `${ust}${ozetKart(t, n, tb, n ? durumu(t / n, tb, n) : 'Bu tahminlerin süresi 7 gün veya 5 işlem günüdür. İlk sonuçlar o zaman gelir.', bt != null ? [['Beklediğim', '%' + nf(0, bt * 100)], ['Tutan', t, 'up'], ['Tutmayan', n - t, 'dn']] : [])}
+    ${K.son.length ? `<section class="c"><h2>Sonuçlananlar</h2>${sz}<div>${son.slice(0, S.adet).map(x => sRow(x.id, isim(x), x.y, x.p, x.p1, x.c, `%${nf(0, x.i * 100)} ihtimalle, ${gunT(x.t)} – ${gunT(x.t1)}`)).join('') || '<p class="m">Bu süzgeçte sonuç yok.</p>'}</div></section>` : ''}
+    <section class="c"><div><h2>Süresi dolmayanlar</h2><p class="m">Sağdaki fiyat şimdiki fiyattır.</p></div><div>${bek.map(x => sRow(x.id, isim(x), x.y, x.p, S.m.get(x.id)?.p || S.Lm?.get(x.id)?.[4], x.c, `${esc(x.v)} içinde`, 1)).join('') || '<p class="m">Bekleyen tahmin yok.</p>'}</div></section>`;
+  }
+  const K = S.K; if (!K) return ust + (S.uz['kodkarne.json'] === 404 && S.L ? '<p class="n">Kayıt yeni başladı. Bir sonraki saatlik bildirimden sonra burası dolar.</p>' : bekle());
+  const F = g => S.kg === 'hepsi' || g === S.kg, gun = Object.entries(K.gun).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, G]) => { const o = { d, t: 0, n: 0, bt: 0, bn: 0, ut: 0, un: 0, at: 0, an: 0, r: 0 }; for (const g in G) if (F(g)) { const x = G[g]; o.ut += x.ut; o.un += x.un; o.at += x.at; o.an += x.an; o.t += x.ut + x.at; o.n += x.un + x.an; o.r += x.ur + x.ar; if (x.bn) { o.bt += (x.un * x.bu + x.an * x.ba) / x.bn; o.bn += x.un + x.an; } } return o; }).filter(x => x.n), tp = k => gun.reduce((s, x) => s + x[k], 0), n = tp('n'), t = tp('t'), tb = tp('bn') ? tp('bt') / tp('bn') : null;
+  const son = K.son.filter(x => F(x.g)), bek = K.bek.filter(x => F(x.g)).sort((a, b) => a.at - b.at), g14 = gun.slice(-14), hs = x => [...x.ust.map(q => [q, 1]), ...x.alt.map(q => [q, -1])], cur = g => g === 'kripto' ? 'USD' : 'TRY', ad = id => S.m.get(id)?.s || id.replace(/^K:|\.IS$/g, '');
+  return `${ust}${ozetKart(t, n, tb, n ? durumu(t / n, tb ?? 0.5, n) : bek.length ? `İlk sonuç saat ${saat(bek[0].at + 72e5)} sonrasında gelir.` : 'İlk sonuç, bildirimden 2 saat sonra gelir.', n ? [['Yükselir dedim', tp('un') ? '%' + nf(0, tp('ut') / tp('un') * 100) : '–'], ['Düşer dedim', tp('an') ? '%' + nf(0, tp('at') / tp('an') * 100) : '–'], ['Ortalama', yuz(tp('r') / n, 2), ton(tp('r'))]] : [])}
+  ${cip('kg', S.kg, [['hepsi', 'Tümü'], ['kripto', 'Coin'], ['bist', 'BIST']])}
+  ${g14.length > 1 ? `<section class="c num"><div><h2>Gün gün tutturma</h2><p class="m">Çizgi %50'yi gösterir.</p></div><div class="cb">${g14.map(x => `<div><span>${nf(0, x.t / x.n * 100)}</span><i class="${x.t / x.n >= 0.5 ? 'i' : ''}" style="height:${Math.max(3, x.t / x.n * 100)}%"></i><em>${+x.d.slice(8)}</em></div>`).join('')}</div></section>` : ''}
+  ${bek.length ? `<section class="c"><div><h2>Bekleyenler</h2><p class="m">Süresi dolmadı. Sağdaki fiyat şimdiki fiyattır.</p></div>${bek.map(b => `<details class="gp" data-d="b${b.g}${b.at}"><summary><span><b>${saat(b.at)} – ${saat(b.at + 72e5)}</b> ${G[b.g]}</span></summary>${hs(b).map(([q, y]) => sRow(q[0], ad(q[0]), y, q[1], S.m.get(q[0])?.p, cur(b.g), '', 1)).join('')}</details>`).join('')}</section>` : ''}
+  ${son.length ? `<section class="c"><h2>Sonuçlananlar</h2>${sz}<div>${son.slice(0, Math.round(S.adet * 0.3)).map((x, i) => { const l = hs(x).map(([q, y]) => [q, y, Math.sign((q[2] / q[1] - 1) * y)]), T = l.filter(q => q[2] > 0).length, N = l.filter(q => q[2]).length, v = l.filter(q => gec(q[2])); return `<details class="gp" data-d="s${x.g}${x.at}"${i === 0 && !S.kAnim ? ' open' : ''}><summary><span><b>${new Date(x.at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} ${saat(x.at)} – ${saat(x.at + 72e5)}</b> ${G[x.g]}</span><span class="sk ${T * 2 >= N ? 'up' : 'dn'}">${N}'${[3, 4, 5].includes(N) ? 'te' : [6, 9, 10].includes(N) ? 'da' : 'de'} ${T}</span></summary>${v.map(([q, y]) => sRow(q[0], ad(q[0]), y, q[1], q[2], cur(x.g))).join('') || '<p class="m">Bu süzgeçte sonuç yok.</p>'}</details>`; }).join('')}</div>${son.length > S.adet * 0.3 ? '<button class="g" data-ac="daha2">Daha fazla göster</button>' : ''}</section>` : ''}
+  <details data-d="nasil"><summary>Bu oran nasıl hesaplanıyor?</summary><p>Yalnızca telefonuna gerçekten giden listeler sayılır, geçmiş testler sayılmaz. Tahmin anındaki fiyat ile 2 saat sonraki fiyat karşılaştırılır. Fiyatı hiç değişmeyenler orana girmez.</p><p>Olağan oran, aynı 2 saatte bütün varlıklar için aynı yönü söylesem ne kadar tutacağını gösterir. Tahminin değeri, bu oranın üstüne ne kadar çıktığıdır.</p><p>Ortalama, tahmin yönünde kazanılan ortalama harekettir ve komisyonsuzdur. Al-sat komisyonu yaklaşık %0,2'dir.</p></details>`;
 }
 /* ---------- Haberler ---------- */
 const haberler = l => `<div>${l.filter(x => /^https:/.test(x.u)).map(x => `<a class="hb" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${x.v ? `<i>${esc(x.v)}</i>` : ''}${esc(x.b)}</b><span class="m"><bdi>${esc(x.k)}</bdi>, ${once(x.z)}${x.t ? `<em class="${x.t > 0 ? 'up' : 'dn'}">${x.t > 0 ? 'Olumlu' : 'Olumsuz'}</em>` : ''}</span></a>`).join('')}</div>`;
@@ -152,12 +183,14 @@ function vBildirim() {
   return S.gizle ? '' : `<section class="c"><h2>Son adım: bildirim kodu</h2><div class="ad1"><i>1</i><div><p>Kodu kopyala.</p><button class="b" data-ac="kopya">Kodu kopyala</button></div></div><div class="ad1"><i>2</i><div><p><a href="${GIZLI}" target="_blank" rel="noopener" style="color:var(--b)">GitHub sayfasını aç</a>. Name yerine <b>PUSULA</b> yaz, Secret yerine kodu yapıştır, "Add secret"a bas.</p><button class="g" data-ac="gizle">Yaptım</button></div></div><p class="m">Kodu başka yere yapıştırma. Kodu bilen sana bildirim gönderebilir.</p></section>`;
 }
 function ciz() {
-  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-selected', b.dataset.s === S.sek)); const v = S.v, acik = [...ana.querySelectorAll('details[open]')].map(d => d.dataset.d);
+  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-selected', b.dataset.s === S.sek)); document.querySelector('.sek').style.setProperty('--n', ['mevcut', 'tahmin', 'sonuc', 'analiz', 'haber'].indexOf(S.sek)); const v = S.v, acik = [...ana.querySelectorAll('details[open]')].map(d => d.dataset.d);
   const vr = S.varlik && !S.form, eski = v && Date.now() - v.at > 100 * 6e4, iki = S.sek === 'mevcut' || S.sek === 'tahmin'; document.querySelector('header').hidden = !!vr;
-  $('#bas').textContent = { mevcut: 'Mevcut hisseler ve coinler', tahmin: 'Tahminler', analiz: 'Analiz', haber: 'Haberler' }[S.sek];
-  $('#alt').textContent = S.sek === 'analiz' ? (S.L ? `Günlük analiz, ${new Date(S.L.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : '') : !iki || !v ? '' : eski ? `Son analiz ${saat(v.at)}. Eski kaldı, yeni bildirim gelmedi.` : `${saat(v.at)} analizi, ${saat(v.bitis)} saatine kadar geçerli`;
+  const sa = new Date().getHours(); $('#sel').textContent = S.sek === 'mevcut' && !S.form ? `${sa < 5 || sa > 21 ? 'İyi geceler' : sa < 12 ? 'Günaydın' : sa < 18 ? 'İyi günler' : 'İyi akşamlar'} Berke` : '';
+  $('#bas').textContent = { mevcut: 'Mevcut hisseler ve coinler', tahmin: 'Tahminler', analiz: 'Analiz', haber: 'Haberler', sonuc: 'Sonuçlar' }[S.sek];
+  $('#alt').textContent = S.sek === 'sonuc' ? 'Ne dedim, nereye geldi' : S.sek === 'analiz' ? (S.L ? `Günlük analiz, ${new Date(S.L.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : '') : !iki || !v ? '' : eski ? `Son analiz ${saat(v.at)}. Eski kaldı, yeni bildirim gelmedi.` : `${saat(v.at)} analizi, ${saat(v.bitis)} saatine kadar geçerli`;
   const ilk = () => `<section class="c"><h2>İlk analiz bekleniyor</h2><p class="m">Bildirimleri açtıktan sonra, saat başındaki ilk bildirimle birlikte gelir.</p>${S.sek === 'mevcut' ? '<div class="a"><button class="g" data-ac="kod">Cüzdan kodunu yapıştır</button></div>' : ''}</section>`;
-  ana.innerHTML = (S.hata ? `<p class="n">${S.hata}</p>` : '') + (S.form ? vForm() : vr ? vVarlik() : S.sek === 'mevcut' ? vBildirim() + (v ? vMevcut() : ilk()) : S.sek === 'tahmin' ? (v ? vTahmin() : ilk()) : S.sek === 'analiz' ? vAnaliz() : vHaber()) + (v && !S.form && S.sek !== 'haber' ? '<p class="son">Yatırım tavsiyesi değildir.</p>' : '');
+  ana.innerHTML = (S.hata ? `<p class="n">${S.hata}</p>` : '') + (S.form ? vForm() : vr ? vVarlik() : S.sek === 'mevcut' ? vBildirim() + (v ? vMevcut() : ilk()) : S.sek === 'tahmin' ? (v ? vTahmin() : ilk()) : S.sek === 'analiz' ? vAnaliz() : S.sek === 'sonuc' ? vSonuc() : vHaber()) + (v && !S.form && S.sek !== 'haber' ? '<p class="son">Yatırım tavsiyesi değildir.</p>' : '');
+  if (S.sek === 'sonuc' && (S.kv === 'gun' ? S.KG : S.K)) S.kAnim = true;
   acik.forEach(k => { const d = ana.querySelector(`[data-d="${k}"]`); if (d) d.open = true; });
   if (S.form === 'ekle' || S.form === 'sat') { S.elle = false; S.sec = null; $('#ad').oninput = otoTutar; $('#od').oninput = e => { S.elle = !!e.target.value.trim(); if (S.elle) $('#oto').textContent = 'Senin yazdığın tutar kullanılacak. Silersen yeniden hesaplanır.'; else otoTutar(); }; }
   if (S.form === 'sat') { const f = () => { S.sec = S.m.get($('#satv').value) || null; otoTutar(); if (S.sec) anlik(S.sec); }; $('#satv').onchange = f; f(); }
@@ -185,7 +218,7 @@ async function aboneOl() {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, he = t => { $('#he').textContent = t; };
-  if (d.s) { S.sek = d.s; S.form = S.varlik = null; ciz(); gir(); }
+  if (d.s) { S.sek = d.s; S.form = S.varlik = null; S.adet = 40; S.kAnim = false; ciz(); gir(); }
   else if (d.sec) { S.sec = S.m.get(d.sec); $('#ara').value = S.sec.s + ' ' + S.sec.n; $('#on').innerHTML = ''; $('#ad').focus(); otoTutar(); anlik(S.sec); }
   else if (d.cik) { await kaydet(S.c.filter((_, i) => i !== +d.cik)); if (!S.c.length) S.form = null; ciz(); }
   else if (d.ac === 'bildirim') aboneOl().catch(x => { console.error(x); $('#hb').textContent = 'Bildirim açılamadı. Uygulamayı kapatıp yeniden dene.'; });
@@ -200,6 +233,8 @@ document.addEventListener('click', async e => {
   else if (d.vade) { S.vade = +d.vade; ciz(); }
   else if (d.ar) { S.ar = +d.ar; ciz(); }
   else if (d.grup) { S.grup = +d.grup; S.adet = 40; ciz(); }
+  else if (d.kv || d.kg || d.kf) { Object.assign(S, d.kv ? { kv: d.kv } : d.kg ? { kg: d.kg } : { kf: d.kf }); S.adet = 40; ciz(); }
+  else if (d.ac === 'daha2') { S.adet += 40; ciz(); }
   else if (d.konu) { S.konu = d.konu; ciz(); }
   else if (d.ac === 'daha') { S.adet += 40; $('#lis').innerHTML = satirlar(); }
   else if (d.ac === 'yeniden') { for (const k in S.uz) if (k.startsWith('son')) delete S.uz[k]; S.uz.hata = ''; ciz(); }
