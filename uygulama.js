@@ -7,6 +7,7 @@ const yuz = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + '%' + nf(d, Math.abs(
 const GIZLI = 'https://github.com/berkecavus/pusula-hesap/settings/secrets/actions/new'; // yalnızca sahibine açılır
 const G = { kripto: 'Coinler', bist: 'Borsa İstanbul' }, uygulama = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const fd = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
+const sira = (a, q) => { const s = fd(a.s), n = fd(a.n); return s === q || n === q ? 3 : s.startsWith(q) || n.startsWith(q) ? 2 : 1; };
 const S = { sek: 'mevcut', v: null, m: new Map(), c: (await Depo.oku('cuzdan').catch(() => null)) || [], form: null, hata: '', abone: null };
 
 const sayi = s => { s = String(s).replace(/[\s₺$]/g, ''); if (!s) return NaN; if (s.includes(',')) return +s.replace(/\./g, '').replace(',', '.'); return /^[1-9]\d{0,2}(\.\d{3})+$/.test(s) ? +s.replace(/\./g, '') : +s; };
@@ -45,7 +46,7 @@ function vForm() {
   if (f === 'duzen') return `<section class="c"><h2>Cüzdanı düzenle</h2><div>${menu('ekle', 'Elle ekle', 'Yeni hisse veya coin gir')}${menu('kod', 'Bilgisayardan yenile', 'Telefona aktar kodunu yapıştır')}${menu('sil', 'Varlık çıkar', 'Listeden bir varlığı sil')}${S.abone && S.gizle ? menu('goster', 'Bildirim kodu', 'Kodu yeniden kopyala') : ''}</div><button class="g" data-ac="vaz">Geri</button></section>`;
   if (f === 'kod') return `<section class="c f"><h2>Cüzdan kodunu yapıştır</h2><textarea id="kod" rows="4" aria-label="Cüzdan kodu"></textarea><p class="dn" id="he" role="alert"></p><div class="a"><button class="b" data-ac="kodtamam">Aktar</button><button class="g" data-ac="vaz">Vazgeç</button></div><p class="m">Bu işlem telefondaki listeyi değiştirir. Cüzdanın internete yüklenmez.</p></section>`;
   if (f === 'sil') return `<section class="c"><h2>Hangisi çıkarılsın?</h2>${S.c.map((h, i) => `<div class="bar"><span class="bar">${av(h.s)}<b>${esc(h.s)}</b></span><button class="ufak" data-cik="${i}">Çıkar</button></div>`).join('')}<button class="g" data-ac="vaz">Bitti</button></section>`;
-  return `<section class="c f"><h2>Elle ekle</h2><label>Hisse veya coin<input id="ara" autocomplete="off" autocapitalize="off" autocorrect="off"></label><div id="on"></div><label>Adet<input id="ad" inputmode="decimal"></label><label>Toplam ödediğin para (₺)<input id="od" inputmode="decimal"></label><p class="dn" id="he" role="alert"></p><div class="a"><button class="b" data-ac="ekletamam">Ekle</button><button class="g" data-ac="vaz">Vazgeç</button></div></section>`;
+  return `<section class="c f"><h2>Elle ekle</h2><label>Hisse veya coin<input id="ara" autocomplete="off" autocapitalize="off" autocorrect="off"></label><div id="on"></div><label>Adet<input id="ad" inputmode="decimal"></label><label>Toplam ödediğin para (₺)<input id="od" inputmode="decimal"></label><p class="m" id="oto">Adedi yazınca şimdiki fiyattan kendisi hesaplanır. Üstüne yazabilirsin.</p><p class="dn" id="he" role="alert"></p><div class="a"><button class="b" data-ac="ekletamam">Ekle</button><button class="g" data-ac="vaz">Vazgeç</button></div></section>`;
 }
 function vBildirim() {
   if (!uygulama) return `<section class="c"><h2>Önce ana ekrana ekle</h2><p>Safari'de Paylaş düğmesine bas, "Ana Ekrana Ekle"yi seç. Sonra yeni simgeden aç, bildirimleri oradan açacaksın.</p></section>`;
@@ -58,8 +59,14 @@ function ciz() {
   $('#bas').textContent = S.sek === 'mevcut' ? 'Mevcut hisseler ve coinler' : 'Tahminler'; const eski = v && Date.now() - v.at > 100 * 6e4; $('#alt').textContent = !v ? '' : eski ? `Son analiz ${saat(v.at)}. Eski kaldı, yeni bildirim gelmedi.` : `${saat(v.at)} analizi, ${saat(v.bitis)} saatine kadar geçerli`;
   ana.innerHTML = (S.hata ? `<p class="n">${S.hata}</p>` : '') + (S.form ? vForm() : (S.sek === 'mevcut' ? vBildirim() : '') + (v ? (S.sek === 'mevcut' ? vMevcut() : vTahmin()) : S.form ? '' : `<section class="c"><h2>İlk analiz bekleniyor</h2><p class="m">Bildirimleri açtıktan sonra, saat başındaki ilk bildirimle birlikte gelir.</p>${S.sek === 'mevcut' ? '<div class="a"><button class="g" data-ac="kod">Cüzdan kodunu yapıştır</button></div>' : ''}</section>`)) + (v && !S.form ? '<p class="son">Yatırım tavsiyesi değildir.</p>' : '');
   acik.forEach(k => { const d = ana.querySelector(`[data-d="${k}"]`); if (d) d.open = true; });
-  if (S.form === 'ekle') { let sec = null; $('#ara').oninput = e => { sec = S.sec = null; const q = fd(e.target.value.trim()); $('#on').innerHTML = !q ? '' : [...S.m.values()].filter(a => fd(a.s + ' ' + a.n).includes(q)).sort((x, y) => (fd(y.s).startsWith(q) || fd(y.n).startsWith(q)) - (fd(x.s).startsWith(q) || fd(x.n).startsWith(q))).slice(0, 5).map(a => `<button class="lk" style="display:block;width:100%" data-sec="${esc(a.id)}"><b>${esc(a.s)}</b> ${esc(a.n)}</button>`).join('') || '<p class="m">Bulunamadı.</p>'; }; }
+  if (S.form === 'ekle') { S.elle = false; S.sec = null; $('#ad').oninput = otoTutar; $('#od').oninput = e => { S.elle = !!e.target.value.trim(); if (S.elle) $('#oto').textContent = 'Senin yazdığın tutar kullanılacak. Silersen yeniden hesaplanır.'; else otoTutar(); }; $('#ara').oninput = e => { S.sec = null; otoTutar(); const q = fd(e.target.value.trim()); $('#on').innerHTML = !q ? '' : [...S.m.values()].filter(a => fd(a.s + ' ' + a.n).includes(q)).sort((x, y) => sira(y, q) - sira(x, q)).slice(0, 5).map(a => `<button class="lk" style="display:block;width:100%" data-sec="${esc(a.id)}"><b>${esc(a.s)}</b> ${esc(a.n)}</button>`).join('') || '<p class="m">Bulunamadı.</p>'; }; }
 }
+/* Elle eklemede tutar: kullanıcı kendisi yazmadıysa şimdiki fiyattan doldurulur. */
+function otoTutar() {
+  const od = $('#od'), a = S.sec, q = sayi($('#ad')?.value || ''); if (!od || S.elle) return; const k = a && (a.c === 'TRY' ? 1 : S.v?.kur?.USD), t = a && a.p > 0 && k > 0 && q > 0 ? q * a.p * k : NaN;
+  od.value = t > 0 ? nf(2, t) : ''; $('#oto').textContent = t > 0 ? `Şimdiki fiyattan hesaplandı: 1 ${a.s} = ${tl(a.p * k)}. Farklı fiyattan aldıysan üstüne yaz.` : a && !(a.p > 0 && k > 0) ? 'Bu varlığın fiyatı telefonda yok, tutarı kendin yaz.' : 'Adedi yazınca şimdiki fiyattan kendisi hesaplanır. Üstüne yazabilirsin.';
+}
+async function anlik(a) { if (!a.id.startsWith('K:')) return; try { const r = await (await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=' + encodeURIComponent(a.id.slice(2) + 'USDT'))).json(); if (+r.price > 0) { a.p = +r.price; if (S.sec === a) otoTutar(); } } catch { /* son fiyat kalır */ } }
 const gir = () => { scrollTo(0, 0); ana.classList.remove('gir'); void ana.offsetWidth; ana.classList.add('gir'); };
 const kaydet = async c => { await Depo.yaz('cuzdan', c); S.c = c; };
 async function aboneOl() {
@@ -72,7 +79,7 @@ async function aboneOl() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, he = t => { $('#he').textContent = t; };
   if (d.s) { S.sek = d.s; S.form = null; ciz(); gir(); }
-  else if (d.sec) { S.sec = S.m.get(d.sec); $('#ara').value = S.sec.s + ' ' + S.sec.n; $('#on').innerHTML = ''; $('#ad').focus(); }
+  else if (d.sec) { S.sec = S.m.get(d.sec); $('#ara').value = S.sec.s + ' ' + S.sec.n; $('#on').innerHTML = ''; $('#ad').focus(); otoTutar(); anlik(S.sec); }
   else if (d.cik) { await kaydet(S.c.filter((_, i) => i !== +d.cik)); if (!S.c.length) S.form = null; ciz(); }
   else if (d.ac === 'bildirim') aboneOl().catch(x => { console.error(x); $('#hb').textContent = 'Bildirim açılamadı. Uygulamayı kapatıp yeniden dene.'; });
   else if (d.ac === 'kopya') { try { await navigator.clipboard.writeText(btoa(JSON.stringify({ ...S.anahtar, abone: S.abone }))); b.textContent = 'Kopyalandı'; } catch { b.textContent = 'Kopyalanamadı, yeniden dene'; } }
