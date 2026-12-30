@@ -136,3 +136,4 @@ button.yon{border:0;color:inherit;text-align:left;width:100%;display:flex;flex-d
 
 .kr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 52px;gap:10px;align-items:center;padding:7px 0;font-size:14px}.kr b{text-align:right}.cbk{height:6px;border-radius:9px;background:var(--z);overflow:hidden;display:block}.cbk i{display:block;height:100%;border-radius:9px;background:#4b93ee}.c p a{color:inherit;text-decoration:underline}
 .s2.uz{grid-template-columns:42px minmax(0,1fr) auto;gap:12px}
+.odk{background:rgba(75,147,238,.12);box-shadow:0 0 0 8px rgba(75,147,238,.12);border-radius:10px}
