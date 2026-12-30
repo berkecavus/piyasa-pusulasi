@@ -1,6 +1,6 @@
 importScripts('liste.js', 'ortak.js');
 /* Ekranın dosyaları telefonda saklanır; siteye ulaşılamayınca son sürüm açılır. */
-const KUTU = 'pusula-14', DOSYA = ['./', 'stil.css?v=14', 'liste.js', 'ortak.js', 'teknik.js?v=14', 'grafik.js?v=14', 'sohbet.js?v=14', 'uygulama.js?v=14', 'manifest.webmanifest', 'ikon-180.png'];
+const KUTU = 'pusula-15', DOSYA = ['./', 'stil.css?v=15', 'liste.js', 'ortak.js', 'teknik.js?v=15', 'grafik.js?v=15', 'sohbet.js?v=15', 'uygulama.js?v=15', 'manifest.webmanifest', 'ikon-180.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KUTU).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== KUTU).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -15,7 +15,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
     if (p.alarm) { for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('islem'); return self.registration.showNotification(t, { body: b, icon: 'ikon-180.png', tag: 'islem' + Date.now(), data: 'islem:' + (p.i || '') }); }
     await Depo.yaz('son', p); for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('yenile');
     const c = (await Depo.oku('cuzdan')) || []; if (c.length) {
-      const v = cozumle(p), m = new Map(v.varlik.map(a => [a.id, a])), k = c.map(h => [h.s, karar(m.get(h.id), v).k]), sat = k.filter(x => x[1] === 'SAT').map(x => x[0]), tut = k.filter(x => x[1] === 'TUT').length, kp = 0;
+      const v = cozumle(p), m = new Map(v.varlik.map(a => [a.id, a])), k = c.map(h => [h.s, h.y < 0 ? 'KISA' : karar(m.get(h.id), v).k]), sat = k.filter(x => x[1] === 'SAT').map(x => x[0]), tut = k.filter(x => x[1] === 'TUT').length, kp = 0;
       b = [sat.length ? 'SAT: ' + sat.join(', ') : '', tut ? 'Tut: ' + tut + ' varlık' : '', kp ? 'Borsası kapalı: ' + kp : ''].filter(Boolean).join('. ') + '.\n' + b;
     }
   } catch { /* genel metin gösterilir */ }
